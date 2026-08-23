@@ -42,7 +42,46 @@ octave-cli --no-gui --norc --quiet examples/02_pid_tuning.m
 octave-cli --no-gui --norc --quiet tests/run_tests.m
 ```
 
-## Copilot App features exercised
+## Interacting with the canvas
+
+The panel and the agent drive **one shared state**. Anything you change with a
+slider, the agent can read; anything the agent changes shows up in the panel.
+
+**The panel**
+
+| Element | What it does |
+| --- | --- |
+| Tabs (top left) | Switch between the filter and PID demos. Switching resets to that demo's defaults. |
+| `◐ Theme` | Toggle dark/light — re-renders the figure in Octave, not just the CSS. |
+| Status pill | `ready` / `running` / `error`. |
+| Figure + legend + metrics | The SVG Octave produced, plus chrome drawn by the panel. Changed metrics are highlighted. |
+| Octave console | Collapsed by default; open it when something looks wrong. |
+| Snippet + `Copy` | The `.m` lines that reproduce exactly what's on screen. |
+| Parameters sidebar | Sliders and selects. Dragging is debounced (~260 ms) and runs are queued, so you can drag freely. |
+| `Reset` / `Run` | Back to defaults / force a re-render. |
+
+**Talking to the agent** — plain language maps onto the canvas actions:
+
+| Say something like | Action | Effect |
+| --- | --- | --- |
+| "show me the filter analysis" | `run` | Opens/switches demo and renders |
+| "drop the cutoff to 15 Hz" | `set_params` | Merges into current params, clamped to slider range |
+| "what's the hum rejection now?" | `get_model` | Reads current state **without** re-running |
+| "export this for my slides" | `export` | SVG + PNG + `.m` snippet into `assets/` |
+
+Two things worth knowing:
+
+- **Partial updates merge.** `set_params { fc: 40 }` leaves `order`, `noise` and
+  `window` alone. Switching demos, however, resets to that demo's defaults.
+- **The agent should call `get_model` before it reasons about numbers**, because you
+  may have moved a slider since its last run. It reads the measurement rather than
+  guessing.
+
+Each open panel is an independent instance with its own Octave worker and its own
+parameter state — opening a second one gives you a side-by-side comparison, not a
+second view of the same run.
+
+
 
 | Feature | Where | What it does here |
 | --- | --- | --- |

@@ -41,19 +41,35 @@ export function renderHtml() {
   }
 
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body {
     margin: 0; background: var(--bg); color: var(--fg);
     font: 14px/1.5 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
+    /* The panel owns its own scrolling (see .layout) so the header stays put
+       and nothing can ever scroll sideways. */
+    overflow: hidden;
+    container-type: inline-size;
   }
-  .wrap { padding: 18px; max-width: 1180px; margin: 0 auto; display: grid; gap: 16px; }
+  .wrap {
+    height: 100%;
+    padding: clamp(10px, 2cqi, 18px);
+    max-width: 1180px; margin: 0 auto;
+    display: grid; grid-template-rows: auto minmax(0, 1fr);
+    gap: clamp(10px, 1.4cqi, 16px);
+    min-width: 0;
+  }
+  .wrap > * { min-width: 0; }
 
   /* ---------------------------------------------------------------- header */
-  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  /* Every link in the chain needs min-width:0. A grid/flex item defaults to a
+     minimum of its min-content size, so one nowrap string (the blurb) is
+     otherwise enough to force the whole column wider than the panel. */
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
   .brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; min-width: 0; }
-  .brand h1 { font-size: 16px; font-weight: 650; margin: 0; letter-spacing: -.01em; }
+  .brand h1 { font-size: 16px; font-weight: 650; margin: 0; letter-spacing: -.01em; white-space: nowrap; }
   .brand .sub { color: var(--muted); font-size: 12.5px; white-space: nowrap;
-                overflow: hidden; text-overflow: ellipsis; }
+                overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
 
   .tabs { display: flex; background: var(--surface-2); border: 1px solid var(--border);
           border-radius: 999px; padding: 3px; }
@@ -82,12 +98,34 @@ export function renderHtml() {
   @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .25 } }
 
   /* ------------------------------------------------------------------ grid */
-  .layout { display: grid; grid-template-columns: minmax(0,1fr) 268px; gap: 16px; align-items: start; }
-  @media (max-width: 900px) { .layout { grid-template-columns: minmax(0,1fr); } }
+  /* Container queries, not viewport media queries: this panel is sized by the
+     surrounding canvas, which has nothing to do with the window width. */
+  .layout {
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    gap: clamp(10px, 1.4cqi, 16px); align-items: start;
+    min-width: 0; min-height: 0; overflow: auto; scrollbar-gutter: stable;
+  }
+  .layout > * { min-width: 0; }
+  /* The one scroll surface in the panel -- keep it discreet. */
+  .layout { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+  .layout::-webkit-scrollbar { width: 10px; }
+  .layout::-webkit-scrollbar-track { background: transparent; }
+  .layout::-webkit-scrollbar-thumb {
+    background: var(--border); border-radius: 999px; border: 3px solid var(--bg);
+  }
+  .layout:hover::-webkit-scrollbar-thumb { background: var(--muted); }
+  @container (min-width: 800px) {
+    .layout { grid-template-columns: minmax(0, 1fr) 268px; }
+    .layout > aside { position: sticky; top: 0; }
+  }
+  @container (max-width: 560px) { .brand .sub { display: none; } }
+
+  .stack { display: grid; gap: clamp(10px, 1.4cqi, 16px); min-width: 0; }
 
   .card {
     background: var(--surface); border: 1px solid var(--border);
     border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden;
+    min-width: 0;
   }
   .card > h2 {
     margin: 0; padding: 12px 16px; font-size: 12px; font-weight: 600;
@@ -97,11 +135,17 @@ export function renderHtml() {
   .card .body { padding: 14px 16px; }
 
   /* ---------------------------------------------------------------- figure */
-  #figure { padding: 6px 8px 10px; min-height: 320px; display: grid; }
-  #figure svg { width: 100%; height: auto; display: block; border-radius: 8px; }
+  /* The figure scales to whatever room the panel has: full width, capped by
+     the available height so a short panel shrinks the plot instead of
+     growing a scrollbar. The viewBox keeps the aspect ratio. */
+  #figure { padding: 6px 8px 10px; min-height: 0; display: grid; place-items: center; }
+  #figure svg {
+    width: 100%; height: auto; max-width: 100%; max-height: min(46vh, 430px);
+    display: block; border-radius: 8px;
+  }
   #figure.loading { position: relative; }
   .skeleton {
-    height: 340px; border-radius: 8px;
+    width: 100%; height: clamp(150px, 34vh, 340px); border-radius: 8px;
     background: linear-gradient(100deg, var(--surface-2) 30%, var(--border) 50%, var(--surface-2) 70%);
     background-size: 220% 100%; animation: shimmer 1.4s linear infinite;
   }
@@ -114,12 +158,13 @@ export function renderHtml() {
   .swatch { width: 16px; height: 0; border-top-width: 2.5px; border-radius: 2px; }
 
   /* --------------------------------------------------------------- metrics */
-  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 1px;
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr)); gap: 1px;
              background: var(--border); border-top: 1px solid var(--border); }
-  .metric { background: var(--surface); padding: 11px 14px; }
-  .metric .k { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .metric { background: var(--surface); padding: 11px 14px; min-width: 0; }
+  .metric .k { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+               overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .metric .v { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px;
-               font-feature-settings: "tnum"; }
+               font-feature-settings: "tnum"; overflow-wrap: anywhere; }
   .metric .v small { font-size: 11.5px; font-weight: 500; color: var(--muted); margin-left: 3px; }
   .metric.changed .v { color: var(--accent); transition: color .6s ease; }
 
@@ -148,7 +193,8 @@ export function renderHtml() {
   details[open] summary::before { transform: rotate(90deg); }
   pre { margin: 0; padding: 12px 16px; background: var(--bg); color: var(--muted);
         font: 12px/1.6 ui-monospace, "Cascadia Code", Menlo, monospace;
-        white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto; }
+        white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;
+        max-height: min(30vh, 240px); overflow: auto; }
   .snippet { position: relative; }
   .snippet .copy { position: absolute; top: 8px; right: 10px; }
   .error {
@@ -173,7 +219,7 @@ export function renderHtml() {
   </header>
 
   <div class="layout">
-    <div class="stack" style="display:grid; gap:16px; min-width:0;">
+    <div class="stack">
       <section class="card">
         <h2 id="fig-title">Figure</h2>
         <div id="error-slot"></div>
@@ -261,7 +307,11 @@ function renderResult(res) {
   el("fig-title").textContent = p.title || "Figure";
 
   const fig = el("figure");
-  fig.innerHTML = res.svg || "";
+  // gnuplot emits an XML prolog. Inlined into an HTML document that becomes a
+  // stray comment node, so drop everything before the root element.
+  const raw = res.svg || "";
+  const start = raw.indexOf("<svg");
+  fig.innerHTML = start > 0 ? raw.slice(start) : raw;
   fig.classList.remove("loading");
   fig.firstElementChild?.classList.add("fade-in");
 

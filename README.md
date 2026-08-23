@@ -3,15 +3,14 @@
 Interactive hospital operations analytics in GNU Octave, driven from a GitHub
 Copilot canvas.
 
-Two questions that decide whether a hospital runs well, worked as live models you
-can drag sliders on while an agent reads the same numbers and reasons about them:
+Two models you can drag sliders on while an agent reads the same numbers:
 
-- **Bed capacity** — how much capacity does length of stay actually buy you?
-- **Early warning** — how soon can you spot a deteriorating patient without
-  drowning the ward in false alarms?
+- Bed capacity: how much capacity does length of stay actually buy you?
+- Early warning: how soon can you spot a deteriorating patient without flooding
+  the ward with false alarms?
 
-Everything runs on free software and synthetic data. No MATLAB licence, no
-toolboxes, no PHI, nothing to request access to.
+It runs on free software and synthetic data, so there is no MATLAB licence to buy
+and no data access request to file.
 
 ![Bed capacity analysis rendered by Octave in the Copilot canvas](assets/capacity_dark.png)
 
@@ -28,7 +27,7 @@ Then open the folder as a project in the Copilot App and ask:
 
 > We're over capacity every winter. Show me what half a day of length of stay is worth.
 
-The canvas opens itself. Drag the **length of stay** slider.
+The canvas opens itself. Drag the length-of-stay slider.
 
 Everything also runs standalone from a shell:
 
@@ -42,18 +41,19 @@ octave-cli --no-gui --norc --quiet tests/run_tests.m
 
 ### Bed capacity
 
-Lengths of stay are **resampled from 1,807 real inpatient stays** in the Synthea
-extract, so the distribution keeps its true right skew: a short median with a long
-tail of complex patients. That tail is what makes bed planning hard, and an
-exponential fit would flatten it. The `length of stay` slider rescales that real
-distribution to a target mean — the shape stays real, the mean is the scenario.
+Lengths of stay are resampled from the 1,807 real inpatient stays in the Synthea
+extract, so the distribution keeps its right skew: a short median with a long tail
+of complex patients. An exponential fit would flatten that tail, and the tail is
+the part that makes bed planning hard. The length-of-stay slider rescales the
+empirical distribution to a target mean, so the shape stays measured while the
+mean becomes the scenario you are testing.
 
-The model is a day-by-day census with Poisson arrivals, a seasonal surge, and a
-150-day burn-in that is simulated and discarded so you are always looking at
-steady state rather than a warm-up artefact.
+The model is a day-by-day census with Poisson arrivals and a seasonal surge. The
+first 150 days are simulated and discarded, so you are looking at steady state
+rather than a warm-up artefact.
 
-Little's Law is the punchline: **mean census ≈ admissions/day × ALOS**. At 45
-admissions a day, every day of ALOS is worth about 45 beds.
+Little's Law does most of the work here: mean census is roughly admissions/day ×
+ALOS. At 45 admissions a day, one day of ALOS is worth about 45 beds.
 
 | ALOS | Mean census | Occupancy | Days over capacity | Bed-days lost |
 | ---: | ---: | ---: | ---: | ---: |
@@ -66,19 +66,20 @@ admissions a day, every day of ALOS is worth about 45 beds.
 ### Early warning
 
 A 24-hour bedside stream for one patient, sampled every five minutes. The
-patient's resting vitals are a **real row from the Synthea baseline extract**
-(1,456 patients); the high-frequency telemetry on top of it is simulated, because
+patient's resting vitals are a real row from the Synthea baseline extract (1,456
+patients). The high-frequency telemetry on top of that is simulated, because
 Synthea does not produce continuous monitoring data.
 
-Each sample is scored with the **real NEWS2 table** (RCP National Early Warning
+Each sample is scored with the published NEWS2 table (RCP National Early Warning
 Score 2, SpO2 Scale 1) across respiratory rate, saturation, systolic pressure,
 pulse and temperature. A sepsis-like deterioration begins partway through.
 
-The alerting rule is threshold-plus-persistence, smoothed with a **trailing**
-moving average — trailing, not centred, because a bedside monitor cannot see the
-future, and a centred window would make early warning look better than it is.
+The alerting rule is threshold plus persistence, smoothed with a trailing moving
+average. It has to be trailing rather than centred, because a bedside monitor
+cannot see the future; a centred window would let the detector react before the
+event and make early warning look better than it is.
 
-The tradeoff is the whole point, and it is unforgiving:
+The tradeoff between the two failure modes is direct:
 
 | Alert threshold | Time to recognition | False alerts/day |
 | ---: | ---: | ---: |
@@ -88,9 +89,10 @@ The tradeoff is the whole point, and it is unforgiving:
 | 6 | 1.42 h | 0.0 |
 | 7 | 1.58 h | 0.0 |
 
-Set the threshold below the patient's own resting score and the alarm is simply
-always on. Set it high and you find them late. This is why early-warning systems
-get switched off, and it is a slider you can drag.
+A threshold below the patient's own resting score leaves the alarm permanently on,
+so it carries no information at all. A high threshold finds the patient late.
+Alert fatigue is the usual reason wards stop trusting these systems, and the
+sliders let you see what avoiding it costs.
 
 ## Synthetic data
 
@@ -119,26 +121,26 @@ java -jar synthea.jar -p 1500 -s 20240101 --exporter.csv.export=true \
 node scripts/extract_synthea.mjs out/csv data
 ```
 
-A note on what is real: SpO2 and temperature are only charted when there is a
+One caveat about the data. SpO2 and temperature are only charted when there is a
 clinical reason to, so requiring them would select almost exclusively for
 already-sick patients. They are optional in the extract and written as `-1` when
-absent — which is itself a fair reflection of how sparse real EHR vitals are.
+absent, which is a fair reflection of how sparse real EHR vitals are.
 
 ## Interacting with the canvas
 
-The panel and the agent drive **one shared state**. Anything you change with a
-slider, the agent can read; anything the agent changes shows up in the panel.
+The panel and the agent drive one shared state. Anything you change with a slider,
+the agent can read; anything the agent changes shows up in the panel.
 
 | Element | What it does |
 | --- | --- |
 | Tabs (top left) | Switch scenarios. Switching resets to that scenario's defaults. |
-| `◐ Theme` | Toggle dark/light — re-renders in Octave, not just CSS. |
+| `◐ Theme` | Toggle dark/light. Re-renders in Octave, not just CSS. |
 | Status pill | `ready` / `running` / `error`. |
-| Figure + legend + metrics | The SVG Octave produced, plus chrome drawn by the panel. Changed metrics are highlighted. |
+| Figure, legend, metrics | The SVG Octave produced, plus chrome drawn by the panel. Changed metrics are highlighted. |
 | Octave console | Collapsed by default; open it when something looks wrong. |
-| Snippet + `Copy` | The `.m` lines that reproduce exactly what's on screen. |
+| Snippet and `Copy` | The `.m` lines that reproduce exactly what's on screen. |
 | Parameters sidebar | Sliders and selects. Dragging is debounced (~260 ms) and runs are queued, so you can drag freely. |
-| `Reset` / `Run` | Back to defaults / force a re-render. |
+| `Reset` / `Run` | Back to defaults, or force a re-render. |
 
 Plain language maps onto the canvas actions:
 
@@ -146,15 +148,13 @@ Plain language maps onto the canvas actions:
 | --- | --- | --- |
 | "show me the capacity picture" | `run` | Opens/switches scenario and renders |
 | "cut length of stay to 4.3 days" | `set_params` | Merges into current params, clamped to slider range |
-| "how many bed-days are we losing?" | `get_model` | Reads current state **without** re-running |
-| "export this for the board pack" | `export` | SVG + PNG + `.m` snippet into `assets/` |
+| "how many bed-days are we losing?" | `get_model` | Reads current state without re-running |
+| "export this for the board pack" | `export` | SVG, PNG and the `.m` snippet into `assets/` |
 
-Two things worth knowing:
-
-- **Partial updates merge.** `set_params { alos: 4.3 }` leaves the other
-  parameters alone. Switching scenarios resets to that scenario's defaults.
-- **The agent should call `get_model` before it reasons about numbers**, because
-  you may have moved a slider since its last run.
+Two things worth knowing. Partial updates merge, so `set_params { alos: 4.3 }`
+leaves the other parameters alone and only a scenario switch resets them. And the
+agent should call `get_model` before it reasons about numbers, because you may
+have moved a slider since its last run.
 
 Each open panel is an independent instance with its own Octave worker and
 parameter state, so a second panel gives you a side-by-side comparison.
@@ -173,33 +173,33 @@ Copilot panel  ──HTTP──►  extension.mjs  ──file mailbox──►  
 - `src/oc_main.m` is the equivalent one-shot path, used by CI and exports.
 - `src/run_scenario.m` is the single entry point both share.
 
-Octave renders only the **data** into a themed SVG; the panel draws all the
-**chrome** (title, legend chips, metrics). That is partly aesthetic — HTML text is
-sharper and themeable — and partly necessity, because the gnuplot toolkit silently
-drops legends.
+Octave renders only the data into a themed SVG, and the panel draws the chrome
+around it: title, legend chips, metrics. That split is partly aesthetic, since
+HTML text is sharper and picks up the theme, and partly forced, because the
+gnuplot toolkit silently drops Octave legends.
 
 ## Copilot App features exercised
 
 | Feature | Where |
 | --- | --- |
-| **Canvas extension** | `.github/extensions/octave-canvas/` |
-| **Canvas actions** | `run`, `set_params`, `get_model`, `render_figure`, `export` |
-| **Skill** | `.github/skills/octave-portability/` — core-only Octave and headless graphics |
-| **Custom agent** | `.github/agents/octave-reviewer.md` — reviews numerics, not formatting |
-| **GitHub Actions** | `.github/workflows/octave-ci.yml` — `apt install octave`, run the suite, upload figures |
+| Canvas extension | `.github/extensions/octave-canvas/` |
+| Canvas actions | `run`, `set_params`, `get_model`, `render_figure`, `export` |
+| Skill | `.github/skills/octave-portability/` (core-only Octave and headless graphics) |
+| Custom agent | `.github/agents/octave-reviewer.md` (reviews numerics, not formatting) |
+| GitHub Actions | `.github/workflows/octave-ci.yml` runs `apt install octave`, the test suite, and uploads figures |
 
 ## MATLAB compatibility
 
-The `.m` code runs on both, and deliberately avoids the `signal`, `control` and
-`statistics` packages/toolboxes — the Poisson sampler, the NEWS2 table, the
-moving average and the empirical resampling are all implemented directly. That is
-what keeps CI working on a bare `apt install octave`. Caveats for MATLAB users:
+The `.m` code runs on both. It avoids the `signal`, `control` and `statistics`
+packages, so the Poisson sampler, the NEWS2 table, the moving average and the
+empirical resampling are all written out directly. That is what keeps CI working
+on a bare `apt install octave`. Caveats for MATLAB users:
 
-- Figures are created through `new_figure.m`, which forces the **gnuplot**
-  toolkit. On MATLAB, drop that call and use the default renderer.
+- Figures are created through `new_figure.m`, which forces the gnuplot toolkit.
+  On MATLAB, drop that call and use the default renderer.
 - Double-quoted strings and `printf` are Octave idioms; MATLAB accepts both but
   prefers `'...'` and `fprintf`.
-- `parse_opts.m` stands in for `inputParser`/`arguments` blocks.
+- `parse_opts.m` stands in for `inputParser` and `arguments` blocks.
 
 ## Environment variables
 
@@ -228,5 +228,5 @@ WALKTHROUGH.md                      a guided tour, with timings
 
 ## Licence
 
-MIT — see [LICENSE](LICENSE). Synthea is Apache-2.0; the committed extracts are
+MIT. See [LICENSE](LICENSE). Synthea is Apache-2.0, and the committed extracts are
 synthetic data generated with it.

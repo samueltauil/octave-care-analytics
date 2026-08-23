@@ -15,11 +15,11 @@ MATLAB licence.
 1. **No package functions.** `poissrnd`, `exprnd`, `normrnd`, `freqz`, `hamming`,
    `sinc`, `tf`, `step` are all off limits. Implement the small amount of maths you
    need directly. Worked examples in this repository:
-   - `sim_census.m` — Poisson arrivals via Knuth's algorithm, and empirical
-     resampling instead of a fitted distribution.
-   - `smooth_series.m` — a trailing moving average built on `cumsum`, O(n)
-     regardless of window size.
-   - `news2_score.m` — a scoring table as vectorised logical masks.
+   - `sim_census.m` uses Knuth's algorithm for Poisson arrivals, and resamples an
+     empirical distribution rather than fitting one.
+   - `smooth_series.m` builds a trailing moving average on `cumsum`, so it stays
+     O(n) regardless of window size.
+   - `news2_score.m` expresses a scoring table as vectorised logical masks.
 2. **Every function takes name/value options** through `parse_opts.m` and returns a
    struct. This is what lets the canvas and the agent drive the same code path.
 3. **Nothing prints to stdout** except the JSON envelope in `oc_main.m` /
@@ -41,8 +41,8 @@ Getting a figure out of a machine with no display is the whole game.
   `src/new_figure.m` does this; always create figures through it.
 - The gnuplot toolkit has **no alpha channel**. Any "translucent" tone must be
   pre-blended against the background as a solid RGB triple (`oc_theme.m` does this,
-  and keeps separate tokens for small emphasis fills and large region tints — a
-  colour that reads well over 5% of a panel is overwhelming over 50%).
+  and keeps separate tokens for small emphasis fills and large region tints,
+  because a colour that reads well over 5% of a panel is overwhelming over 50%).
 - The gnuplot toolkit **silently drops legends**. Do not call `legend()`. Return the
   series names and colours as data instead and let whatever displays the figure draw
   the legend.
@@ -79,9 +79,9 @@ numeric and update `load_synthea.m`.
 
 ## Testing
 
-`tests/run_tests.m` is a plain assertion runner — no framework, nothing to install.
-Add a case by appending a `check(...)` call; the script exits non-zero on any
-failure so CI picks it up.
+`tests/run_tests.m` is a plain assertion runner with no framework and nothing to
+install. Add a case by appending a `check(...)` call; the script exits non-zero on
+any failure so CI picks it up.
 
 Assert the *findings*, not just that code ran. The suite checks Little's Law to
 within 8% and checks the alert-fatigue tradeoff in both directions, so a change that

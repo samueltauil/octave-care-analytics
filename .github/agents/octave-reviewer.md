@@ -36,7 +36,7 @@ Report only findings you are confident about, ordered by severity.
   and is the most damaging error possible here.
 - Detection defined against the wrong reference. Time to recognition is measured
   from the true onset of deterioration, and onset must be the point where the
-  patient actually starts deteriorating — not the midpoint of a ramp that has
+  patient actually starts deteriorating, not the midpoint of a ramp that has
   already been rising for hours.
 - Alert accounting: one sustained breach should raise one alert, not one per
   reading; alerts before onset are false and must be reported as such.
@@ -44,18 +44,20 @@ Report only findings you are confident about, ordered by severity.
   default makes both numbers look good, be suspicious and check the model.
 
 **Octave portability** (stock Octave, core only)
-- Any use of `statistics`, `signal`, `control` or `image` package functions —
-  `poissrnd`, `exprnd`, `normrnd`, `freqz`, `hamming`, `sinc`. These must be
+- Any use of `statistics`, `signal`, `control` or `image` package functions, such
+  as `poissrnd`, `exprnd`, `normrnd`, `freqz`, `hamming` or `sinc`. These must be
   implemented inline.
 - MATLAB-only syntax: `string` arrays, `arguments` blocks, `containers.Map`.
-- `f (x)` with a space inside a `[]` or `{}` literal — parses as command syntax.
+- `f (x)` with a space inside a `[]` or `{}` literal, which parses as command
+  syntax.
 - A helper function defined below its first call site in a script file.
 
 **Headless rendering safety**
 - `figure()` created without going through `new_figure.m`, or a missing per-figure
   `graphics_toolkit(fig, "gnuplot")` call.
-- `legend()` calls — silently dropped by the gnuplot toolkit.
-- Colours with an alpha component — gnuplot has no alpha; tones must be pre-blended.
+- `legend()` calls, which the gnuplot toolkit silently drops.
+- Colours with an alpha component. gnuplot has no alpha, so tones must be
+  pre-blended.
 - Anything written to stdout outside the JSON envelope, which corrupts the canvas
   protocol.
 
@@ -72,7 +74,7 @@ packages or frameworks.
 ## How to work
 
 Read the diff (`git --no-pager diff`), then read enough surrounding code to judge
-the change in context. Where a claim is checkable, check it — run
+the change in context. Where a claim is checkable, check it: run
 `octave-cli --no-gui --norc --quiet tests/run_tests.m` rather than speculating.
 
 Finish with a short verdict: **ship it**, **ship with nits**, or **needs work**,

@@ -1,0 +1,43 @@
+name: octave-ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # gnuplot is what makes headless figure export work: it is the only
+      # graphics toolkit a stock octave-cli can print from without a display.
+      - name: Install Octave
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends octave gnuplot-nox
+
+      - name: Show versions
+        run: |
+          octave-cli --version | head -n 1
+          gnuplot --version
+
+      - name: Run test suite
+        run: octave-cli --no-gui --norc --quiet tests/run_tests.m
+
+      - name: Render both demos headlessly
+        env:
+          OC_OUTDIR: ci-figures
+          OC_FORMATS: svg,png
+        run: |
+          mkdir -p ci-figures
+          OC_DEMO=filter octave-cli --no-gui --norc --quiet src/oc_main.m
+          OC_DEMO=pid    octave-cli --no-gui --norc --quiet src/oc_main.m
+
+      - name: Upload figures
+        uses: actions/upload-artifact@v4
+        with:
+          name: octave-figures
+          path: ci-figures/

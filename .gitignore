@@ -1,0 +1,5 @@
+octave-workspace
+*.tmp
+node_modules/
+examples/out/
+ci-figures/

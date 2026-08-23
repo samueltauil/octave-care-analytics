@@ -115,4 +115,5 @@ argument fails the build.
 | Panel says repository not found | `export OCTAVE_REPO_ROOT=/path/to/this/repo` |
 | First run is slow (~4 s) | Expected, that's interpreter start-up. Do one throwaway run first. |
 | Figure is blank | gnuplot is missing: `apt install gnuplot-nox` / `brew install gnuplot` |
+| `ft_text_renderer: invalid bounding box` | No fonts on the machine. `apt install fontconfig fonts-dejavu-core` |
 | `Synthea extract not found` | `data/*.csv` is missing; restore it from version control |

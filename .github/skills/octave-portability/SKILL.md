@@ -48,6 +48,13 @@ Getting a figure out of a machine with no display is the whole game.
   the legend.
 - Figure background colour is honoured in **SVG output but not PNG**. Prefer
   `print -dsvg`; treat PNG as a fallback.
+- **A headless box still needs fonts installed.** Octave measures tick labels
+  through FreeType when it builds an axes, whatever the toolkit is, so a minimal
+  container or CI image with no fonts fails at `axes()` with
+  `__go_axes__: ft_text_renderer: invalid bounding box` long before it reaches
+  any plotting code. Install `fontconfig` and a font package such as
+  `fonts-dejavu-core`. This is why `.github/workflows/octave-ci.yml` installs
+  fonts alongside Octave.
 - `print -dsvg` costs ~1 s and `print -dpng -r150` another ~1.2 s. Skip PNG on
   interactive runs (`OC_FORMATS=svg`).
 

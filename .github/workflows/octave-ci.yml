@@ -13,16 +13,25 @@ jobs:
       - uses: actions/checkout@v4
 
       # gnuplot is what makes headless figure export work: it is the only
+      # gnuplot is what makes headless figure export work: it is the only
       # graphics toolkit a stock octave-cli can print from without a display.
+      #
+      # The fonts are not optional either. Octave measures tick labels through
+      # FreeType when it builds an axes, whatever the toolkit, so on a minimal
+      # image with no fonts installed it fails with
+      #   __go_axes__: ft_text_renderer: invalid bounding box
+      # before it ever reaches the plotting code.
       - name: Install Octave
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends octave gnuplot-nox
+          sudo apt-get install -y --no-install-recommends \
+            octave gnuplot-nox fontconfig fonts-dejavu-core fonts-freefont-otf
 
       - name: Show versions
         run: |
           octave-cli --version | head -n 1
           gnuplot --version
+          fc-list | wc -l | xargs echo "fonts available:"
 
       - name: Run test suite
         run: octave-cli --no-gui --norc --quiet tests/run_tests.m

@@ -1,7 +1,7 @@
-# octave-care-analytics
+# Care Traffic Control
 
-Interactive hospital operations analytics in GNU Octave, driven from a GitHub
-Copilot canvas.
+Hospital bed capacity and clinical deterioration, modelled in GNU Octave and
+driven live from a GitHub Copilot canvas.
 
 Two models you can drag sliders on while an agent reads the same numbers:
 
@@ -12,7 +12,11 @@ Two models you can drag sliders on while an agent reads the same numbers:
 It runs on free software and synthetic data, so there is no MATLAB licence to buy
 and no data access request to file.
 
-![Bed capacity analysis rendered by Octave in the Copilot canvas](assets/capacity_dark.png)
+![The bed capacity scenario running in a Copilot canvas panel: census plot, legend, metrics strip, reproducible Octave snippet and live parameter sliders](assets/canvas_capacity.png)
+
+The panel above is the canvas itself. Octave renders the figure headlessly, the
+panel draws everything around it, and the sliders on the right re-run the model in
+about a second.
 
 ## Quickstart
 
@@ -93,6 +97,8 @@ A threshold below the patient's own resting score leaves the alarm permanently o
 so it carries no information at all. A high threshold finds the patient late.
 Alert fatigue is the usual reason wards stop trusting these systems, and the
 sliders let you see what avoiding it costs.
+
+![The early warning scenario in the canvas panel: NEWS2 score with the deterioration window shaded, eight false alerts before onset, and the true detection 45 minutes after](assets/canvas_monitoring.png)
 
 ## Synthetic data
 

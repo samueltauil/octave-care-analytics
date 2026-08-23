@@ -59,11 +59,11 @@ export function cleanOutput(text) {
         .trim();
 }
 
-/** Find the demo repository root (the directory containing src/oc_main.m). */
+/** Find the scenario repository root (the directory containing src/oc_main.m). */
 export function findRepoRoot() {
     const candidates = [];
 
-    if (process.env.OCTAVE_DEMO_ROOT) candidates.push(process.env.OCTAVE_DEMO_ROOT);
+    if (process.env.OCTAVE_REPO_ROOT) candidates.push(process.env.OCTAVE_REPO_ROOT);
 
     // Walk up from the extension directory: works when installed at
     // <repo>/.github/extensions/octave-canvas/.
@@ -80,8 +80,8 @@ export function findRepoRoot() {
         dir = path.dirname(dir);
     }
 
-    candidates.push(path.join(homedir(), "Development", "octave-copilot-canvas-demo"));
-    candidates.push(path.join(homedir(), "octave-copilot-canvas-demo"));
+    candidates.push(path.join(homedir(), "Development", "octave-care-analytics"));
+    candidates.push(path.join(homedir(), "octave-care-analytics"));
 
     for (const c of candidates) {
         try {
@@ -167,7 +167,7 @@ export class OctaveWorker {
             return {
                 ok: false,
                 kind: "missing-repo",
-                error: "Could not locate the demo repository (no src/oc_serve.m found). Set OCTAVE_DEMO_ROOT to the repo path.",
+                error: "Could not locate the scenario repository (no src/oc_serve.m found). Set OCTAVE_REPO_ROOT to the repo path.",
             };
         }
         const bin = findOctave();
@@ -220,7 +220,7 @@ export class OctaveWorker {
     }
 
     /** Send one render request. Never throws; failures come back as ok:false. */
-    async run({ demo, params, outdir, theme, formats = "svg" }) {
+    async run({ scenario, params, outdir, theme, formats = "svg" }) {
         const failed = await this.start();
         if (failed) return failed;
 
@@ -236,7 +236,7 @@ export class OctaveWorker {
             tmp,
             JSON.stringify({
                 id,
-                demo: String(demo ?? "filter"),
+                scenario: String(scenario ?? "capacity"),
                 params: params ?? {},
                 outdir,
                 theme: theme === "light" ? "light" : "dark",
@@ -314,13 +314,13 @@ function waitForFile(file, timeoutMs, intervalMs = 40) {
  * Resolves with { ok, payload, console, durationMs } and never throws for
  * expected failure modes.
  */
-export function runOctave({ demo, params, outdir, theme, formats = "svg,png" }) {
+export function runOctave({ scenario, params, outdir, theme, formats = "svg,png" }) {
     return new Promise((resolve) => {
         const root = findRepoRoot();
         if (!root) {
             resolve({
                 ok: false,
-                error: "Could not locate the demo repository (no src/oc_main.m found). Set OCTAVE_DEMO_ROOT to the repo path.",
+                error: "Could not locate the scenario repository (no src/oc_main.m found). Set OCTAVE_REPO_ROOT to the repo path.",
                 kind: "missing-repo",
             });
             return;
@@ -342,7 +342,7 @@ export function runOctave({ demo, params, outdir, theme, formats = "svg,png" }) 
         const child = spawn(bin, ["--no-gui", "--norc", "--quiet", script], {
             env: {
                 ...process.env,
-                OC_DEMO: String(demo ?? "filter"),
+                OC_SCENARIO: String(scenario ?? "capacity"),
                 OC_PARAMS: JSON.stringify(params ?? {}),
                 OC_OUTDIR: outdir,
                 OC_THEME: theme === "light" ? "light" : "dark",

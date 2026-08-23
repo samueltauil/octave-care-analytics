@@ -27,14 +27,14 @@ jobs:
       - name: Run test suite
         run: octave-cli --no-gui --norc --quiet tests/run_tests.m
 
-      - name: Render both demos headlessly
+      - name: Render both scenarios headlessly
         env:
           OC_OUTDIR: ci-figures
           OC_FORMATS: svg,png
         run: |
           mkdir -p ci-figures
-          OC_DEMO=filter octave-cli --no-gui --norc --quiet src/oc_main.m
-          OC_DEMO=pid    octave-cli --no-gui --norc --quiet src/oc_main.m
+          OC_SCENARIO=capacity   octave-cli --no-gui --norc --quiet src/oc_main.m
+          OC_SCENARIO=monitoring octave-cli --no-gui --norc --quiet src/oc_main.m
 
       - name: Upload figures
         uses: actions/upload-artifact@v4

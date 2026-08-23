@@ -5,7 +5,7 @@
 % with the request supplied through environment variables so nothing the user
 % types is ever interpolated into an Octave command string:
 %
-%   OC_DEMO    "filter" | "pid"
+%   OC_SCENARIO    "filter" | "pid"
 %   OC_PARAMS  JSON object of parameters
 %   OC_OUTDIR  directory to write figures into
 %   OC_THEME   "dark" | "light"
@@ -25,7 +25,7 @@ end
 
 addpath (fileparts (mfilename ("fullpath")));
 
-oc_demo   = oc_getenv ("OC_DEMO", "filter");
+OC_SCENARIO   = oc_getenv ("OC_SCENARIO", "filter");
 oc_outdir = oc_getenv ("OC_OUTDIR", tempdir ());
 oc_theme_ = oc_getenv ("OC_THEME", "dark");
 oc_raw    = oc_getenv ("OC_PARAMS", "{}");
@@ -41,11 +41,11 @@ end
 
 try
   oc_t0 = tic;
-  oc_out = run_demo (oc_demo, oc_params, oc_outdir, oc_theme_);
+  oc_out = run_scenario (OC_SCENARIO, oc_params, oc_outdir, oc_theme_);
   oc_out.elapsed_s = toc (oc_t0);
   oc_out.ok = true;
 catch oc_err
-  oc_out = struct ("ok", false, "demo", oc_demo, ...
+  oc_out = struct ("ok", false, "scenario", OC_SCENARIO, ...
                    "error", oc_err.message, ...
                    "identifier", oc_err.identifier);
 end

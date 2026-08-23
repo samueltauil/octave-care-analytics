@@ -88,7 +88,7 @@ while (true)
     end
 
     oc_t0 = tic;
-    oc_out = run_demo (oc_req.demo, oc_params, oc_outdir, oc_thm);
+    oc_out = run_scenario (oc_req.scenario, oc_params, oc_outdir, oc_thm);
     oc_out.elapsed_s = toc (oc_t0);
     oc_out.ok = true;
   catch oc_err

@@ -3,3 +3,4 @@ octave-workspace
 node_modules/
 examples/out/
 ci-figures/
+.synthea/

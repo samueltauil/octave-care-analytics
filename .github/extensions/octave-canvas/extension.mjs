@@ -6,7 +6,7 @@
 // legend, a metrics strip and a reproducible .m snippet.
 //
 // Wiring only -- Octave execution lives in octave.mjs, the panel in ui.mjs,
-// and the demo/parameter specs in demos.mjs.
+// and the scenario/parameter specs in scenarios.mjs.
 
 import { createServer } from "node:http";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -14,21 +14,21 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { joinSession, createCanvas } from "@github/copilot-sdk/extension";
 
-import { DEMOS, defaultParams, sanitizeParams } from "./demos.mjs";
+import { SCENARIOS, defaultParams, sanitizeParams } from "./scenarios.mjs";
 import { findOctave, findRepoRoot, OctaveWorker, runOctave } from "./octave.mjs";
 import { renderHtml } from "./ui.mjs";
 
-/** instanceId -> { server, url, workdir, worker, demo, params, theme, result, revision } */
+/** instanceId -> { server, url, workdir, worker, scenario, params, theme, result, revision } */
 const instances = new Map();
 
 // ---------------------------------------------------------------- execution
 
-async function execute(inst, { demo, params, theme, formats } = {}) {
-    if (demo && DEMOS[demo]) {
-        if (demo !== inst.demo) inst.params = defaultParams(demo);
-        inst.demo = demo;
+async function execute(inst, { scenario, params, theme, formats } = {}) {
+    if (scenario && SCENARIOS[scenario]) {
+        if (scenario !== inst.scenario) inst.params = defaultParams(scenario);
+        inst.scenario = scenario;
     }
-    if (params) inst.params = sanitizeParams(inst.demo, { ...inst.params, ...params });
+    if (params) inst.params = sanitizeParams(inst.scenario, { ...inst.params, ...params });
     if (theme === "dark" || theme === "light") inst.theme = theme;
 
     // Serialize runs per instance: a slider drag can outpace Octave, and a
@@ -36,7 +36,7 @@ async function execute(inst, { demo, params, theme, formats } = {}) {
     inst.running = true;
     const job = inst.queue.then(() =>
         inst.worker.run({
-            demo: inst.demo,
+            scenario: inst.scenario,
             params: inst.params,
             outdir: inst.workdir,
             theme: inst.theme,
@@ -93,7 +93,7 @@ async function startServer(instanceId) {
 
         if (url.pathname === "/api/state") {
             json({
-                demo: inst.demo,
+                scenario: inst.scenario,
                 params: inst.params,
                 theme: inst.theme,
                 revision: inst.revision,
@@ -124,10 +124,10 @@ function ensureInstance(instanceId, input = {}) {
     let inst = instances.get(instanceId);
     if (inst) return inst;
 
-    const demo = DEMOS[input.demo] ? input.demo : "filter";
+    const scenario = SCENARIOS[input.scenario] ? input.scenario : "capacity";
     inst = {
-        demo,
-        params: sanitizeParams(demo, input.params),
+        scenario,
+        params: sanitizeParams(scenario, input.params),
         theme: input.theme === "light" ? "light" : "dark",
         workdir: mkdtempSync(path.join(tmpdir(), "octave-canvas-")),
         worker: new OctaveWorker(),
@@ -151,7 +151,7 @@ function requireInstance(ctx) {
 function modelView(inst) {
     const p = inst.result?.payload ?? {};
     return {
-        demo: inst.demo,
+        scenario: inst.scenario,
         theme: inst.theme,
         params: inst.params,
         ok: inst.result?.ok ?? null,
@@ -175,7 +175,7 @@ const canvas = createCanvas({
     inputSchema: {
         type: "object",
         properties: {
-            demo: { type: "string", enum: Object.keys(DEMOS), description: "Which demo to open." },
+            scenario: { type: "string", enum: Object.keys(SCENARIOS), description: "Which scenario to open." },
             params: { type: "object", description: "Initial parameter values." },
             theme: { type: "string", enum: ["dark", "light"] },
         },
@@ -184,12 +184,12 @@ const canvas = createCanvas({
         {
             name: "run",
             description:
-                "Run a demo in Octave and display the result. Optionally switch demo, set parameters " +
+                "Run a scenario in Octave and display the result. Optionally switch scenario, set parameters " +
                 "or change theme first. Returns the metrics -- not the figure bytes.",
             inputSchema: {
                 type: "object",
                 properties: {
-                    demo: { type: "string", enum: Object.keys(DEMOS) },
+                    scenario: { type: "string", enum: Object.keys(SCENARIOS) },
                     params: { type: "object" },
                     theme: { type: "string", enum: ["dark", "light"] },
                 },
@@ -203,7 +203,7 @@ const canvas = createCanvas({
         {
             name: "set_params",
             description:
-                "Update one or more parameters (e.g. { fc: 40 } or { kp: 4, kd: 0.3 }) and re-render. " +
+                "Update one or more parameters (e.g. { alos: 4.3 } or { threshold: 5, persist: 3 }) and re-render. " +
                 "Values are clamped to the slider ranges.",
             inputSchema: {
                 type: "object",
@@ -219,7 +219,7 @@ const canvas = createCanvas({
         {
             name: "get_model",
             description:
-                "Read the canvas state without re-running: current demo, parameters (including any the " +
+                "Read the canvas state without re-running: current scenario, parameters (including any the " +
                 "user changed with the sliders) and the latest metrics.",
             handler: async (ctx) => modelView(requireInstance(ctx)),
         },
@@ -242,7 +242,7 @@ const canvas = createCanvas({
                 type: "object",
                 properties: {
                     dir: { type: "string", description: "Target directory. Defaults to <repo>/assets." },
-                    name: { type: "string", description: "Base filename. Defaults to the demo name." },
+                    name: { type: "string", description: "Base filename. Defaults to the scenario name." },
                 },
             },
             handler: async (ctx) => {
@@ -252,7 +252,7 @@ const canvas = createCanvas({
                 if (!inst.result?.ok) return { ok: false, error: inst.result?.error };
 
                 const dir = ctx.input?.dir || path.join(findRepoRoot() ?? process.cwd(), "assets");
-                const base = ctx.input?.name || `${inst.demo}_${inst.theme}`;
+                const base = ctx.input?.name || `${inst.scenario}_${inst.theme}`;
                 mkdirSync(dir, { recursive: true });
 
                 const written = [];
@@ -283,7 +283,7 @@ const canvas = createCanvas({
         }
         // Kick off the first render so the panel isn't empty on arrival.
         if (!inst.result) execute(inst, {}).catch(() => {});
-        return { title: `Octave - ${DEMOS[inst.demo].label}`, url: inst.url };
+        return { title: `Octave - ${SCENARIOS[inst.scenario].label}`, url: inst.url };
     },
 
     onClose: async (ctx) => {
@@ -306,7 +306,7 @@ await joinSession({
         {
             name: "octave_doctor",
             description:
-                "Check whether the Octave canvas can run here: reports the detected Octave binary and demo repo root.",
+                "Check whether the Octave canvas can run here: reports the detected Octave binary and scenario repo root.",
             inputSchema: { type: "object", properties: {} },
             handler: async () => {
                 const bin = findOctave();

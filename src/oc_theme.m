@@ -35,13 +35,17 @@ function t = oc_theme (mode)
     t.muted  = [0.42  0.46  0.52];
     t.grid   = [0.87  0.89  0.91];   % pre-blended, very low contrast
     t.faint  = [0.72  0.75  0.79];   % de-emphasised raw traces
-    t.band   = [0.88  0.96  0.93];   % settling band fill
+    t.band   = [0.88  0.96  0.93];   % "good" region fill
+    t.warn   = [0.99  0.89  0.90];   % small emphasis fill (over-capacity wedge)
+    t.zone   = [0.995 0.965 0.970];  % large background region tint
   else
     t.bg     = [0.051 0.059 0.078];
     t.fg     = [0.90  0.92  0.95];
     t.muted  = [0.55  0.59  0.66];
     t.grid   = [0.14  0.16  0.20];   % pre-blended, very low contrast
     t.faint  = [0.28  0.31  0.37];   % de-emphasised raw traces
-    t.band   = [0.07  0.15  0.14];   % settling band fill
+    t.band   = [0.07  0.15  0.14];   % "good" region fill
+    t.warn   = [0.25  0.13  0.16];   % small emphasis fill (over-capacity wedge)
+    t.zone   = [0.105 0.081 0.098];  % large background region tint
   end
 end

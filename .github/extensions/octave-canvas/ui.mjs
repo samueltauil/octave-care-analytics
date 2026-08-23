@@ -6,7 +6,7 @@
 // is sharper and themeable) and partly by necessity (the headless gnuplot
 // toolkit silently drops Octave legends).
 
-import { DEMOS } from "./demos.mjs";
+import { SCENARIOS } from "./scenarios.mjs";
 
 export function renderHtml() {
     return `<!doctype html>
@@ -205,24 +205,24 @@ export function renderHtml() {
 </div>
 
 <script type="module">
-const DEMOS = ${JSON.stringify(DEMOS)};
+const SCENARIOS = ${JSON.stringify(SCENARIOS)};
 
 const el = (id) => document.getElementById(id);
-let state = { demo: "filter", theme: "dark", params: {}, result: null };
+let state = { scenario: "capacity", theme: "dark", params: {}, result: null };
 let debounce = null;
 
 /* ------------------------------------------------------------------ render */
 
 function renderTabs() {
-  el("tabs").innerHTML = Object.entries(DEMOS).map(([k, d]) =>
-    \`<button role="tab" data-demo="\${k}" aria-selected="\${k === state.demo}">\${d.label}</button>\`).join("");
+  el("tabs").innerHTML = Object.entries(SCENARIOS).map(([k, d]) =>
+    \`<button role="tab" data-scenario="\${k}" aria-selected="\${k === state.scenario}">\${d.label}</button>\`).join("");
   el("tabs").querySelectorAll("button").forEach((b) =>
-    b.onclick = () => { if (b.dataset.demo !== state.demo) switchDemo(b.dataset.demo); });
-  el("blurb").textContent = DEMOS[state.demo].blurb;
+    b.onclick = () => { if (b.dataset.scenario !== state.scenario) switchDemo(b.dataset.scenario); });
+  el("blurb").textContent = SCENARIOS[state.scenario].blurb;
 }
 
 function renderControls() {
-  const spec = DEMOS[state.demo];
+  const spec = SCENARIOS[state.scenario];
   el("controls").innerHTML = spec.controls.map((c) => {
     const v = state.params[c.key] ?? c.value;
     if (c.type === "select") {
@@ -313,7 +313,7 @@ async function run() {
   const res = await fetch("api/run", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ demo: state.demo, params: state.params, theme: state.theme }),
+    body: JSON.stringify({ scenario: state.scenario, params: state.params, theme: state.theme }),
   }).then((r) => r.json());
 
   if (res.ok) { renderResult(res); state.result = res; }
@@ -325,9 +325,9 @@ function scheduleRun() {
   debounce = setTimeout(run, 260);
 }
 
-function switchDemo(demo) {
-  state.demo = demo;
-  state.params = Object.fromEntries(DEMOS[demo].controls.map((c) => [c.key, c.value]));
+function switchDemo(scenario) {
+  state.scenario = scenario;
+  state.params = Object.fromEntries(SCENARIOS[scenario].controls.map((c) => [c.key, c.value]));
   state.result = null;
   renderTabs(); renderControls(); run();
 }
@@ -339,7 +339,7 @@ el("theme-toggle").onclick = () => {
   document.documentElement.dataset.theme = state.theme;
   run();
 };
-el("reset").onclick = () => switchDemo(state.demo);
+el("reset").onclick = () => switchDemo(state.scenario);
 el("rerun").onclick = run;
 el("copy").onclick = async () => {
   await navigator.clipboard.writeText(el("snippet").textContent);
@@ -355,7 +355,7 @@ setInterval(async () => {
   if (!s || s.revision === seen) return;
   seen = s.revision;
   const themeChanged = s.theme !== state.theme;
-  state.demo = s.demo; state.params = s.params; state.theme = s.theme;
+  state.scenario = s.scenario; state.params = s.params; state.theme = s.theme;
   document.documentElement.dataset.theme = s.theme;
   renderTabs(); renderControls();
   if (s.result?.ok) { renderResult(s.result); state.result = s.result; }
@@ -365,7 +365,7 @@ setInterval(async () => {
 (async function init() {
   const s = await fetch("api/state").then((r) => r.json()).catch(() => null);
   if (s) {
-    seen = s.revision; state.demo = s.demo; state.params = s.params; state.theme = s.theme;
+    seen = s.revision; state.scenario = s.scenario; state.params = s.params; state.theme = s.theme;
     document.documentElement.dataset.theme = s.theme;
   }
   renderTabs(); renderControls();

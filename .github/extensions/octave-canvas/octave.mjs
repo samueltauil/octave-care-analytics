@@ -25,7 +25,8 @@ import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 const RUN_TIMEOUT_MS = 60_000;
-const START_TIMEOUT_MS = 30_000;
+// Cold graphics initialization on Windows can take over a minute.
+const START_TIMEOUT_MS = 120_000;
 const MAX_OUTPUT_BYTES = 512 * 1024;
 
 // Octave toolkit chatter we never want to show the user.
@@ -194,28 +195,34 @@ export class OctaveWorker {
 
         child.stderr.setEncoding("utf8");
         child.stderr.on("data", (c) => {
+            if (this.child !== child) return;
             this.stderr = (this.stderr + c).slice(-MAX_OUTPUT_BYTES);
         });
         child.stdout.resume();
         child.on("error", () => {
+            if (this.child !== child) return;
             this.child = null;
             this.ready = null;
         });
         child.on("close", () => {
+            if (this.child !== child) return;
             this.child = null;
             this.ready = null;
         });
 
-        this.ready = waitForFile(readyFile, START_TIMEOUT_MS).then((found) =>
-            found
-                ? null
-                : {
-                      ok: false,
-                      kind: "timeout",
-                      error: "Octave worker did not become ready in time.",
-                      console: cleanOutput(this.stderr),
-                  },
-        );
+        this.ready = waitForFile(readyFile, START_TIMEOUT_MS).then((found) => {
+            if (found) return null;
+
+            const failure = {
+                ok: false,
+                kind: "timeout",
+                error: "Octave worker did not become ready in time.",
+                console: cleanOutput(this.stderr),
+            };
+            // Discard the failed startup promise so the next run can retry.
+            if (this.child === child) this.stop();
+            return failure;
+        });
         return this.ready;
     }
 

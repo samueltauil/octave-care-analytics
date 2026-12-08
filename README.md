@@ -39,6 +39,7 @@ Everything also runs standalone from a shell:
 octave-cli --no-gui --norc --quiet examples/01_capacity_planning.m
 octave-cli --no-gui --norc --quiet examples/02_early_warning.m
 octave-cli --no-gui --norc --quiet tests/run_tests.m
+node --test tests/octave_worker.test.mjs  # canvas worker regression tests (Node.js 22+)
 ```
 
 ## The two scenarios
@@ -164,6 +165,10 @@ have moved a slider since its last run.
 
 Each open panel is an independent instance with its own Octave worker and
 parameter state, so a second panel gives you a side-by-side comparison.
+
+Cold starts allow up to two minutes for Octave's graphics warm-up. If that limit
+is exceeded, the canvas reports a timeout and stops that worker. Click `Run` to
+retry with a fresh worker; the failed startup is not cached.
 
 ## How the canvas works
 

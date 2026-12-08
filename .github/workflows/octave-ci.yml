@@ -12,6 +12,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test canvas UI and worker recovery
+        run: node --test tests/octave_worker.test.mjs tests/canvas_ui.test.mjs
+
       # gnuplot is what makes headless figure export work: it is the only
       # gnuplot is what makes headless figure export work: it is the only
       # graphics toolkit a stock octave-cli can print from without a display.

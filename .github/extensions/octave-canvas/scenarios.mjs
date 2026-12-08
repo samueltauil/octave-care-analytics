@@ -8,27 +8,32 @@
 export const SCENARIOS = {
     capacity: {
         label: "Bed capacity",
-        blurb:
-            "Hospital Capacity and Length-of-Stay Optimization. Lengths of stay are resampled " +
-            "from 1,807 real Synthea inpatient stays. How many beds does half a day of ALOS free up?",
+        blurb: "Explore demand for staffed beds.",
+        explanation:
+            "The chart shows how many patients need a bed over 180 simulated days. " +
+            "The dotted line estimates average demand: average simulated admissions per day times average stay " +
+            "(Little's Law). It does not predict the busiest day. Synthetic data, not a capacity guarantee.",
         controls: [
-            { key: "admits", label: "Admissions", min: 10, max: 90, step: 1, unit: "/day", value: 45 },
-            { key: "alos", label: "Avg length of stay", min: 2, max: 10, step: 0.1, unit: "days", value: 4.8 },
-            { key: "beds", label: "Staffed beds", min: 120, max: 420, step: 5, unit: "", value: 265 },
-            { key: "surge", label: "Seasonal surge", min: 0, max: 60, step: 5, unit: "%", value: 25 },
+            { key: "admits", label: "Daily admissions", min: 10, max: 90, step: 1, unit: "patients/day", value: 45, help: "Patients admitted each day before the seasonal increase. Actual counts vary." },
+            { key: "alos", label: "Average stay", min: 2, max: 10, step: 0.1, unit: "days", value: 4.8, help: "Average time each patient occupies a bed. Shorter stays reduce bed demand." },
+            { key: "beds", label: "Staffed beds", min: 120, max: 420, step: 5, unit: "beds", value: 265, help: "Beds with the staff needed to use them, not just available rooms." },
+            { key: "surge", label: "Seasonal increase", min: 0, max: 60, step: 5, unit: "%", value: 25, help: "Largest increase in expected daily admissions. At the seasonal peak, 40% means 1.4 times the baseline." },
         ],
     },
     monitoring: {
         label: "Early warning",
-        blurb:
-            "Real-Time Clinical Surveillance and Early Warning. A NEWS2 score on a Synthea patient's " +
-            "vitals. Catch deterioration sooner, or stop crying wolf -- pick one.",
+        blurb: "Explore alert timing and false alarms.",
+        explanation:
+            "NEWS2 scores vital-sign measurements. This demo uses five measurements, " +
+            "leaving out consciousness and extra oxygen. The shaded area starts when the simulated " +
+            "patient begins to decline. Alerts before then count as false alerts in this model. " +
+            "This is a learning model, not clinical advice.",
         controls: [
-            { key: "patient", label: "Patient", min: 1, max: 100, step: 1, unit: "#", value: 19 },
-            { key: "threshold", label: "Alert threshold", min: 2, max: 9, step: 0.5, unit: "NEWS2", value: 4 },
-            { key: "persist", label: "Consecutive readings", min: 1, max: 8, step: 1, unit: "", value: 2 },
-            { key: "window", label: "Smoothing", min: 5, max: 120, step: 5, unit: "min", value: 30 },
-            { key: "noise", label: "Artefact level", min: 0.2, max: 2.5, step: 0.1, unit: "x", value: 1.4 },
+            { key: "patient", label: "Patient example", min: 1, max: 100, step: 1, unit: "", value: 19, help: "Synthetic patient whose resting measurements start the simulation." },
+            { key: "threshold", label: "Score needed to alert", min: 2, max: 9, step: 0.5, unit: "points", value: 4, help: "The averaged score must reach this value. Higher values can reduce false alerts but delay detection." },
+            { key: "persist", label: "Readings needed", min: 1, max: 8, step: 1, unit: "in a row", value: 2, help: "A reading arrives every 5 minutes. An alert needs this many qualifying readings in a row." },
+            { key: "window", label: "Average over", min: 5, max: 120, step: 5, unit: "min", value: 30, help: "Uses only current and earlier scores. Longer averaging can quiet noise but delay an alert." },
+            { key: "noise", label: "Measurement noise", min: 0.2, max: 2.5, step: 0.1, unit: "x", value: 1.4, help: "Scales random variation and occasional sensor spikes. Larger values make readings less reliable." },
         ],
     },
 };

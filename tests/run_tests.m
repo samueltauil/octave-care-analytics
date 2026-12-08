@@ -202,6 +202,14 @@ for scenario = {"capacity", "monitoring"}
   check (sprintf ("%s reports metrics", scenario{1}), numel (r.metrics) >= 4);
   check (sprintf ("%s returns a legend", scenario{1}), numel (r.series) >= 3);
   check (sprintf ("%s includes a snippet", scenario{1}), ~isempty (r.snippet));
+  check (sprintf ("%s explains every result card", scenario{1}), ...
+         all (cellfun (@(m) isfield (m, "help") && ischar (m.help) ...
+                            && ~isempty (strtrim (m.help)), r.metrics)));
+  if strcmp (scenario{1}, "monitoring")
+    check ("displayed detection delay uses minutes, raw output keeps hours", ...
+           strcmp (r.metrics{1}.unit, " min") ...
+           && abs (r.metrics{1}.value - 60 * r.raw.time_to_recognition_h) < 1e-9);
+  end
 end
 
 check ("unknown scenario is rejected", threw (@() run_scenario ("nope", struct (), outdir)));

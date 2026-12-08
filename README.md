@@ -31,7 +31,10 @@ Then open the folder as a project in the Copilot App and ask:
 
 > We're over capacity every winter. Show me what half a day of length of stay is worth.
 
-The canvas opens itself. Drag the length-of-stay slider.
+The canvas opens itself. Drag the **Average stay** slider.
+
+For the step-by-step teaching guide, worked examples and model limitations, see
+[the walkthrough](WALKTHROUGH.md). The canvas explains each control and result card.
 
 Everything also runs standalone from a shell:
 
@@ -39,17 +42,18 @@ Everything also runs standalone from a shell:
 octave-cli --no-gui --norc --quiet examples/01_capacity_planning.m
 octave-cli --no-gui --norc --quiet examples/02_early_warning.m
 octave-cli --no-gui --norc --quiet tests/run_tests.m
+node --test tests/octave_worker.test.mjs tests/canvas_ui.test.mjs  # Node.js 22+
 ```
 
 ## The two scenarios
 
 ### Bed capacity
 
-Lengths of stay are resampled from the 1,807 real inpatient stays in the Synthea
+Lengths of stay are resampled from the 1,807 synthetic inpatient stays in the Synthea
 extract, so the distribution keeps its right skew: a short median with a long tail
-of complex patients. An exponential fit would flatten that tail, and the tail is
-the part that makes bed planning hard. The length-of-stay slider rescales the
-empirical distribution to a target mean, so the shape stays measured while the
+of complex patients. Resampling keeps the input variation rather than imposing
+a fitted distribution for stay lengths. The length-of-stay slider rescales the
+empirical distribution to a target mean, so the shape stays empirical while the
 mean becomes the scenario you are testing.
 
 The model is a day-by-day census with Poisson arrivals and a seasonal surge. The
@@ -59,7 +63,7 @@ rather than a warm-up artefact.
 Little's Law does most of the work here: mean census is roughly admissions/day ×
 ALOS. At 45 admissions a day, one day of ALOS is worth about 45 beds.
 
-| ALOS | Mean census | Occupancy | Days over capacity | Bed-days lost |
+| Average stay (days) | Average patients | Average beds used | Days short of beds | Bed-days short |
 | ---: | ---: | ---: | ---: | ---: |
 | 5.4 | 273 | 103% | 97 | 2,557 |
 | 4.8 | 243 | 92% | 38 | 439 |
@@ -85,13 +89,13 @@ event and make early warning look better than it is.
 
 The tradeoff between the two failure modes is direct:
 
-| Alert threshold | Time to recognition | False alerts/day |
+| Alert score | Detection delay | False alerts per day |
 | ---: | ---: | ---: |
 | 3 | alarm never cleared | 12.0 |
-| 4 | 0.75 h | 13.7 |
-| 5 | 1.17 h | 0.0 |
-| 6 | 1.42 h | 0.0 |
-| 7 | 1.58 h | 0.0 |
+| 4 | 45 min | 13.7 |
+| 5 | 70 min | 0.0 |
+| 6 | 85 min | 0.0 |
+| 7 | 95 min | 0.0 |
 
 A threshold below the patient's own resting score leaves the alarm permanently on,
 so it carries no information at all. A high threshold finds the patient late.
@@ -143,9 +147,9 @@ the agent can read; anything the agent changes shows up in the panel.
 | `◐ Theme` | Toggle dark/light. Re-renders in Octave, not just CSS. |
 | Status pill | `ready` / `running` / `error`. |
 | Figure, legend, metrics | The SVG Octave produced, plus chrome drawn by the panel. Changed metrics are highlighted. |
-| Octave console | Collapsed by default; open it when something looks wrong. |
-| Snippet and `Copy` | The `.m` lines that reproduce exactly what's on screen. |
-| Parameters sidebar | Sliders and selects. Dragging is debounced (~260 ms) and runs are queued, so you can drag freely. |
+| Run details and errors | Collapsed by default; open it when something looks wrong. |
+| Code to repeat this simulation and `Copy` | The `.m` lines that reproduce exactly what's on screen. |
+| Try different assumptions | Sliders and selects. Dragging is debounced (~260 ms) and runs are queued, so you can drag freely. |
 | `Reset` / `Run` | Back to defaults, or force a re-render. |
 
 Plain language maps onto the canvas actions:
@@ -165,6 +169,10 @@ have moved a slider since its last run.
 Each open panel is an independent instance with its own Octave worker and
 parameter state, so a second panel gives you a side-by-side comparison.
 
+Cold starts allow up to two minutes for Octave's graphics warm-up. If that limit
+is exceeded, the canvas reports a timeout and stops that worker. Click `Run` to
+retry with a fresh worker; the failed startup is not cached.
+
 ## How the canvas works
 
 ```
@@ -174,9 +182,11 @@ Copilot panel  ──HTTP──►  extension.mjs  ──file mailbox──►  
 ```
 
 - `src/oc_serve.m` is a resident worker: it polls a mailbox directory for JSON
-  requests and writes JSON responses back, keeping the interpreter warm. A warm
-  render takes about a second; a cold one takes four.
-- `src/oc_main.m` is the equivalent one-shot path, used by CI and exports.
+  requests and writes JSON responses back, keeping the interpreter warm.
+  Interactive runs reuse the worker; cold graphics initialization can take over
+  a minute, with a two-minute limit.
+- `src/oc_main.m` is the equivalent one-shot path, used by CI and standalone
+  execution.
 - `src/run_scenario.m` is the single entry point both share.
 
 Octave renders only the data into a themed SVG, and the panel draws the chrome
@@ -226,7 +236,8 @@ on a bare `apt install octave`. Caveats for MATLAB users:
 .github/workflows/octave-ci.yml     CI
 data/                               committed Synthea extracts
 src/                                the .m library, theme, plotting, worker bridge
-tests/run_tests.m                   67 assertions, no framework
+tests/run_tests.m                   numerical and rendering assertions
+tests/*.test.mjs                    canvas UI and worker recovery tests
 examples/                           standalone versions of both scenarios
 scripts/                            setup, and the Synthea extractor
 WALKTHROUGH.md                      a guided tour, with timings

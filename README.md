@@ -172,6 +172,11 @@ parameter state, so a second panel gives you a side-by-side comparison.
 Cold starts allow up to two minutes for Octave's graphics warm-up. If that limit
 is exceeded, the canvas reports a timeout and stops that worker. Click `Run` to
 retry with a fresh worker; the failed startup is not cached.
+The extension sets `GNUTERM=dumb` for its headless processes to avoid opening
+an interactive gnuplot terminal during startup. Figure exports still explicitly
+select SVG or PNG; your shell's environment is unchanged.
+On Windows, an export retries once, with a warning, if gnuplot starts too slowly
+for Octave's terminal-capability query. Other export errors are not retried.
 
 ## How the canvas works
 

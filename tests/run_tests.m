@@ -214,6 +214,42 @@ end
 
 check ("unknown scenario is rejected", threw (@() run_scenario ("nope", struct (), outdir)));
 
+% ----------------------------------------------------- export error handling
+section ("export error handling");
+global OC_PRINT_FAILURES OC_PRINT_CALLS;
+fixture = fullfile (here, "fixtures", "export_failure");
+old_formats = getenv ("OC_FORMATS");
+addpath (fixture, "-begin");
+unwind_protect
+  setenv ("OC_FORMATS", "svg");
+  terminal_error = '__gnuplot_drawnow__: the gnuplot terminal, "svg", is not available';
+  OC_PRINT_FAILURES = {terminal_error};
+  OC_PRINT_CALLS = 0;
+  if (ispc ())
+    files = save_figure (0, outdir, "retry");
+    check ("Windows terminal detection retries once", ...
+           OC_PRINT_CALLS == 2 && numel (files) == 1);
+  else
+    check ("non-Windows terminal errors are not retried", ...
+           threw (@() save_figure (0, outdir, "retry")) && OC_PRINT_CALLS == 1);
+  end
+
+  OC_PRINT_FAILURES = {terminal_error, terminal_error};
+  OC_PRINT_CALLS = 0;
+  check ("persistent terminal failure is surfaced", ...
+         threw (@() save_figure (0, outdir, "persistent")));
+  check ("terminal retries are bounded", OC_PRINT_CALLS == 1 + ispc ());
+
+  OC_PRINT_FAILURES = {"permission denied"};
+  OC_PRINT_CALLS = 0;
+  check ("unrelated export errors are surfaced without retry", ...
+         threw (@() save_figure (0, outdir, "unrelated")) && OC_PRINT_CALLS == 1);
+unwind_protect_cleanup
+  rmpath (fixture);
+  setenv ("OC_FORMATS", old_formats);
+  clear global OC_PRINT_FAILURES OC_PRINT_CALLS;
+end_unwind_protect
+
 % ---------------------------------------------------------------------------
 
 printf ("\n%s\n", repmat ("-", 1, 40));

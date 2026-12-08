@@ -186,7 +186,9 @@ export class OctaveWorker {
         rmSync(readyFile, { force: true });
 
         const child = spawn(bin, ["--no-gui", "--norc", "--quiet", path.join(root, "src", "oc_serve.m")], {
-            env: { ...process.env, OC_MAILBOX: this.mailbox },
+            // Avoid GUI terminal startup delaying gnuplot's capability queries.
+            // print selects SVG/PNG explicitly, so this only affects startup.
+            env: { ...process.env, GNUTERM: "dumb", OC_MAILBOX: this.mailbox },
             stdio: ["ignore", "pipe", "pipe"],
             windowsHide: true,
         });
@@ -349,6 +351,7 @@ export function runOctave({ scenario, params, outdir, theme, formats = "svg,png"
         const child = spawn(bin, ["--no-gui", "--norc", "--quiet", script], {
             env: {
                 ...process.env,
+                GNUTERM: "dumb",
                 OC_SCENARIO: String(scenario ?? "capacity"),
                 OC_PARAMS: JSON.stringify(params ?? {}),
                 OC_OUTDIR: outdir,

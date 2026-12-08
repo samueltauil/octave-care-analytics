@@ -25,7 +25,7 @@ function files = save_figure (fig, outdir, name, t)
   files = {};
   if want ("svg")
     try
-      print (fig, svg, "-dsvg");
+      print_headless (fig, svg, "-dsvg");
       files{end+1} = svg;
     catch err
       warning ("save_figure:svg", "SVG export failed: %s", err.message);
@@ -33,11 +33,27 @@ function files = save_figure (fig, outdir, name, t)
   end
   if want ("png")
     try
-      print (fig, png, "-dpng", "-r150");
+      print_headless (fig, png, "-dpng", "-r150");
       files{end+1} = png;
     catch err
       % Non-fatal: the canvas prefers the SVG anyway.
       warning ("save_figure:png", "PNG export failed: %s", err.message);
+    end
+
+    function print_headless (fig, file, varargin)
+      try
+        print (fig, file, varargin{:});
+      catch err
+        % Windows gnuplot can start after Octave's 10-second capability query
+        % expires. A new print opens a fresh stream; retry only this exact failure.
+        if (~ispc () || isempty (regexp (err.message, ...
+            '^__gnuplot_drawnow__: the gnuplot terminal, "[^"]+", is not available$', "once")))
+          rethrow (err);
+        end
+        warning ("save_figure:retry", ...
+                 "Retrying export after gnuplot terminal detection failed: %s", err.message);
+        print (fig, file, varargin{:});
+      end
     end
   end
 

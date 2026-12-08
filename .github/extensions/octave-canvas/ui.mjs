@@ -158,22 +158,23 @@ export function renderHtml() {
   .swatch { width: 16px; height: 0; border-top-width: 2.5px; border-radius: 2px; }
 
   /* --------------------------------------------------------------- metrics */
-  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr)); gap: 1px;
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 1px;
              background: var(--border); border-top: 1px solid var(--border); }
   .metric { background: var(--surface); padding: 11px 14px; min-width: 0; }
-  .metric .k { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
-               overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .metric .k { font-size: 11px; font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
   .metric .v { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px;
                font-feature-settings: "tnum"; overflow-wrap: anywhere; }
   .metric .v small { font-size: 11.5px; font-weight: 500; color: var(--muted); margin-left: 3px; }
+  .help { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+  .scenario-explanation { margin: 0; padding: 12px 16px; font-size: 13px; line-height: 1.5; color: var(--muted); }
   .metric.changed .v { color: var(--accent); transition: color .6s ease; }
 
   /* -------------------------------------------------------------- controls */
   .ctrl { padding: 12px 16px; border-bottom: 1px solid var(--border); }
   .ctrl:last-child { border-bottom: 0; }
-  .ctrl .row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .ctrl .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
   .ctrl label { font-size: 12.5px; color: var(--muted); }
-  .ctrl output { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ctrl output { flex-shrink: 0; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .ctrl output small { color: var(--muted); font-weight: 500; margin-left: 3px; }
   input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px;
                       background: var(--surface-2); border-radius: 999px; outline: none; }
@@ -221,26 +222,27 @@ export function renderHtml() {
   <div class="layout">
     <div class="stack">
       <section class="card">
-        <h2 id="fig-title">Figure</h2>
+        <h2 id="fig-title">Simulation results</h2>
+        <p class="scenario-explanation" id="scenario-explanation"></p>
         <div id="error-slot"></div>
         <div id="figure"><div class="skeleton"></div></div>
         <div class="legend" id="legend"></div>
         <div class="metrics" id="metrics"></div>
         <details id="console-wrap" class="hidden">
-          <summary>Octave console</summary>
+          <summary>Run details and errors</summary>
           <pre id="console"></pre>
         </details>
       </section>
 
       <section class="card snippet">
-        <h2>Reproduce in Octave</h2>
+        <h2>Code to repeat this simulation</h2>
         <button class="icon-btn copy" id="copy">Copy</button>
         <pre id="snippet">-</pre>
       </section>
     </div>
 
     <aside class="card">
-      <h2>Parameters</h2>
+      <h2>Try different assumptions</h2>
       <div id="controls"></div>
       <div class="ctrl" style="display:flex; gap:8px;">
         <button class="icon-btn" id="reset" style="flex:1">Reset</button>
@@ -265,22 +267,26 @@ function renderTabs() {
   el("tabs").querySelectorAll("button").forEach((b) =>
     b.onclick = () => { if (b.dataset.scenario !== state.scenario) switchDemo(b.dataset.scenario); });
   el("blurb").textContent = SCENARIOS[state.scenario].blurb;
+  el("scenario-explanation").textContent = SCENARIOS[state.scenario].explanation;
 }
 
 function renderControls() {
   const spec = SCENARIOS[state.scenario];
   el("controls").innerHTML = spec.controls.map((c) => {
     const v = state.params[c.key] ?? c.value;
+    const description = c.help ? \` aria-describedby="h-\${c.key}"\` : "";
+    const help = c.help ? \`<p class="help" id="h-\${c.key}">\${escapeHtml(c.help)}</p>\` : "";
     if (c.type === "select") {
       return \`<div class="ctrl"><div class="row"><label for="c-\${c.key}">\${c.label}</label></div>
-        <select id="c-\${c.key}" data-key="\${c.key}">\${c.options.map((o) =>
-          \`<option value="\${o}" \${o === v ? "selected" : ""}>\${o}</option>\`).join("")}</select></div>\`;
+        <select id="c-\${c.key}" data-key="\${c.key}"\${description}>\${c.options.map((o) =>
+          \`<option value="\${o}" \${o === v ? "selected" : ""}>\${o}</option>\`).join("")}</select>\${help}</div>\`;
     }
     return \`<div class="ctrl">
       <div class="row"><label for="c-\${c.key}">\${c.label}</label>
         <output id="o-\${c.key}">\${fmt(v, c.step)}<small>\${c.unit}</small></output></div>
       <input type="range" id="c-\${c.key}" data-key="\${c.key}"
-             min="\${c.min}" max="\${c.max}" step="\${c.step}" value="\${v}" />
+             min="\${c.min}" max="\${c.max}" step="\${c.step}" value="\${v}"\${description} />
+      \${help}
     </div>\`;
   }).join("");
 
@@ -304,7 +310,7 @@ function fmt(v, step) {
 
 function renderResult(res) {
   const p = res.payload || {};
-  el("fig-title").textContent = p.title || "Figure";
+  el("fig-title").textContent = p.title || "Simulation results";
 
   const fig = el("figure");
   // gnuplot emits an XML prolog. Inlined into an HTML document that becomes a
@@ -316,15 +322,16 @@ function renderResult(res) {
   fig.firstElementChild?.classList.add("fade-in");
 
   el("legend").innerHTML = (p.series || []).map((s) => {
-    const dash = s.style === "dashed" ? "dashed" : s.style === "dashdot" ? "dotted" : "solid";
+    const dash = s.style === "dashed" ? "dashed" : ["dotted", "dashdot"].includes(s.style) ? "dotted" : "solid";
     return \`<span><i class="swatch" style="border-top-style:\${dash}; border-top-color:\${s.color}"></i>\${s.label}</span>\`;
   }).join("");
 
   const prev = state.result?.payload?.metrics || [];
   el("metrics").innerHTML = (p.metrics || []).map((m, i) => {
     const changed = prev[i] && prev[i].text !== m.text ? " changed" : "";
-    return \`<div class="metric\${changed}"><div class="k">\${m.label}</div>
-      <div class="v">\${m.text}\${m.unit ? \`<small>\${m.unit}</small>\` : ""}</div></div>\`;
+    return \`<div class="metric\${changed}"><div class="k">\${escapeHtml(m.label)}</div>
+      <div class="v">\${escapeHtml(m.text)}\${m.unit ? \`<small>\${escapeHtml(m.unit)}</small>\` : ""}</div>
+      \${m.help ? \`<p class="help">\${escapeHtml(m.help)}</p>\` : ""}</div>\`;
   }).join("");
 
   el("snippet").textContent = p.snippet || "-";
@@ -356,7 +363,7 @@ function setStatus(kind, text) {
 /* -------------------------------------------------------------------- data */
 
 async function run() {
-  setStatus("running", "running octave…");
+  setStatus("running", "Calculating...");
   el("figure").classList.add("loading");
   if (!el("figure").querySelector("svg")) el("figure").innerHTML = '<div class="skeleton"></div>';
 
@@ -420,7 +427,7 @@ setInterval(async () => {
   }
   renderTabs(); renderControls();
   if (s?.result?.ok) { renderResult(s.result); state.result = s.result; }
-  else if (s?.running) { setStatus("running", "running octave…"); }   // open() already kicked one off
+  else if (s?.running) { setStatus("running", "Calculating..."); }   // open() already kicked one off
   else run();
 })();
 </script>

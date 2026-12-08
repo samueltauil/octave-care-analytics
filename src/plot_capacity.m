@@ -35,7 +35,7 @@ function out = plot_capacity (s, outdir, varargin)
   lo = 0.85 * min (min (s.census), s.beds);
   ylim (ax1, [lo, max(1.10 * m.peak_census, 1.10 * s.beds)]);
   xlim (ax1, [x(1) x(end)]);
-  plot_style (ax1, t, "Daily inpatient census vs staffed beds", "", "Patients");
+  plot_style (ax1, t, "Patients needing a bed vs staffed beds", "", "Patients");
 
   % --------------------------------------------------------------- overflow
   ax2 = axes ("parent", fig, "position", [0.075 0.105 0.895 0.315]);
@@ -49,15 +49,15 @@ function out = plot_capacity (s, outdir, varargin)
   hold (ax2, "off");
   ylim (ax2, [0, max(1, 1.2 * max(1, m.worst_overflow))]);
   xlim (ax2, [x(1) x(end)]);
-  plot_style (ax2, t, "Patients with no staffed bed", "Day", "Patients");
+  plot_style (ax2, t, "Daily bed shortfall", "Day", "Beds");
 
   out.files = save_figure (fig, outdir, p.name, t);
   out.series = { ...
-    series("over capacity",          t.warn,         "solid"), ...
+    series("demand above capacity",          t.warn,         "solid"), ...
     series("staffed beds",           t.palette(4,:), "dashed"), ...
-    series("census",                 t.palette(1,:), "solid"), ...
-    series("Little's Law steady state", t.muted,     "dotted"), ...
-    series("unmet demand",           t.palette(4,:), "solid")};
+    series("patients needing beds",                 t.palette(1,:), "solid"), ...
+    series("expected average (Little's Law)", t.muted,     "dotted"), ...
+    series("beds short",           t.palette(4,:), "solid")};
 
   close (fig);
 end

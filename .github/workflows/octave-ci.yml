@@ -16,8 +16,8 @@ jobs:
         with:
           node-version: 22
 
-      - name: Test canvas worker recovery
-        run: node --test tests/octave_worker.test.mjs
+      - name: Test canvas UI and worker recovery
+        run: node --test tests/octave_worker.test.mjs tests/canvas_ui.test.mjs
 
       # gnuplot is what makes headless figure export work: it is the only
       # gnuplot is what makes headless figure export work: it is the only
